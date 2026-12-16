@@ -1,0 +1,115 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Trivy",
+          "version": "0.58.1",
+          "informationUri": "https://github.com/aquasecurity/trivy",
+          "rules": [
+            {
+              "id": "CVE-2024-45337",
+              "name": "LanguageSpecificPackageVulnerability",
+              "shortDescription": {
+                "text": "golang.org/x/crypto/ssh: Misuse of ServerConfig.PublicKeyCallback may cause authorization bypass"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.2",
+                "tags": ["vulnerability", "security", "HIGH", "golang"]
+              }
+            },
+            {
+              "id": "CVE-2024-45338",
+              "name": "LanguageSpecificPackageVulnerability",
+              "shortDescription": {
+                "text": "golang.org/x/net/html: Non-linear parsing of case-insensitive content"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "5.3",
+                "tags": ["vulnerability", "security", "MEDIUM", "golang"]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CVE-2024-45337",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "Package: golang.org/x/crypto\nInstalled Version: v0.28.0\nFixed Version: 0.31.0\nVulnerability CVE-2024-45337 (HIGH)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "containers/api-gateway/go.mod"
+                },
+                "region": {
+                  "startLine": 14,
+                  "endLine": 14
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "pkg:golang/golang.org/x/crypto@0.28.0",
+                  "kind": "package"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "trivy-cve-2024-45337-api-gateway"
+          },
+          "properties": {
+            "resource_id": "pkg:golang/golang.org/x/crypto@0.28.0",
+            "severity": "HIGH"
+          }
+        },
+        {
+          "ruleId": "CVE-2024-45338",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {
+            "text": "Package: golang.org/x/net\nInstalled Version: v0.30.0\nFixed Version: 0.33.0\nVulnerability CVE-2024-45338 (MEDIUM)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "containers/worker/go.mod"
+                },
+                "region": {
+                  "startLine": 21,
+                  "endLine": 21
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "pkg:golang/golang.org/x/net@0.30.0",
+                  "kind": "package"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "trivy-cve-2024-45338-worker"
+          },
+          "properties": {
+            "resource_id": "pkg:golang/golang.org/x/net@0.30.0",
+            "severity": "MEDIUM"
+          }
+        }
+      ]
+    }
+  ]
+}

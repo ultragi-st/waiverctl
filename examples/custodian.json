@@ -1,0 +1,24 @@
+{
+  "policy": {
+    "name": "s3-public-bucket-block",
+    "resource": "aws.s3",
+    "description": "Detect S3 buckets missing Block Public Access configuration.",
+    "severity": "high",
+    "tags": ["compliance:soc2", "compliance:iso27001"]
+  },
+  "resources": [
+    {
+      "Name": "legacy-partner-uploads-prod",
+      "Arn": "arn:aws:s3:::legacy-partner-uploads-prod",
+      "CreationDate": "2024-03-14T10:15:00Z",
+      "Location": {
+        "LocationConstraint": "us-east-1"
+      },
+      "c7n:MatchedFilters": [
+        "PublicAccessBlockConfiguration.BlockPublicAcls",
+        "PublicAccessBlockConfiguration.IgnorePublicAcls"
+      ],
+      "c7n:policy": "s3-public-bucket-block"
+    }
+  ]
+}

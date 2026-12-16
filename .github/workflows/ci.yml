@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-demo:
+    name: Lint, Typecheck, Test & Live Demo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync dependencies
+        run: uv sync --frozen --dev
+
+      - name: Ruff lint check
+        run: uv run ruff check
+
+      - name: Mypy strict typecheck
+        run: uv run mypy src
+
+      - name: Pytest suite
+        run: uv run pytest
+
+      - name: Live waiverctl demo (sign, crosswalk, compile SARIF + OSCAL 1.1.2 + Audit)
+        run: |
+          set -euo pipefail
+          mkdir -p demo-keys demo-artifacts
+          uv run waiverctl sign --keygen \
+            --private-key demo-keys/approver.pem \
+            --public-key demo-keys/approver.pub.pem
+          uv run waiverctl sign \
+            --exceptions examples/exceptions.yml \
+            --private-key demo-keys/approver.pem \
+            --key-id ci-demo-ed25519 \
+            --out demo-artifacts/signatures.json
+          uv run waiverctl sign --verify \
+            --exceptions examples/exceptions.yml \
+            --signatures demo-artifacts/signatures.json
+          uv run waiverctl crosswalk --demo --format json > demo-artifacts/crosswalk.json
+          uv run waiverctl compile --demo \
+            --signatures demo-artifacts/signatures.json \
+            --signing-key demo-keys/approver.pem \
+            --key-id ci-demo-ed25519 \
+            --system-name waiverctl-demo \
+            --out-dir demo-artifacts
+          cat demo-artifacts/audit-register.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload compiled compliance artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: waiverctl-demo-artifacts
+          path: demo-artifacts/
+          retention-days: 14

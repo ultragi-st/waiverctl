@@ -1,0 +1,94 @@
+[
+  {
+    "metadata": {
+      "event_code": "iam_user_mfa_enabled_console_access",
+      "product": {
+        "name": "Prowler",
+        "vendor_name": "Prowler",
+        "version": "4.5.0"
+      },
+      "version": "1.1.0"
+    },
+    "class_uid": 2002,
+    "class_name": "Compliance Finding",
+    "category_uid": 2,
+    "category_name": "Findings",
+    "severity_id": 4,
+    "severity": "High",
+    "status_code": "FAIL",
+    "status": "New",
+    "message": "IAM user ops-bot has console access enabled without MFA.",
+    "finding_info": {
+      "uid": "prowler-aws-iam_user_mfa_enabled_console_access-123456789012-us-east-1-ops-bot",
+      "title": "Ensure MFA is enabled for all IAM users with console access",
+      "desc": "IAM users with AWS Management Console access should have MFA enabled to reduce credential compromise risk.",
+      "types": ["iam", "authentication"]
+    },
+    "resources": [
+      {
+        "uid": "arn:aws:iam::123456789012:user/ops-bot",
+        "name": "ops-bot",
+        "type": "AwsIamUser",
+        "region": "us-east-1",
+        "cloud_partition": "aws"
+      }
+    ],
+    "cloud": {
+      "provider": "AWS",
+      "account": {
+        "uid": "123456789012"
+      },
+      "region": "us-east-1"
+    },
+    "compliance": {
+      "standards": ["SOC2", "ISO27001", "NIST-800-53"],
+      "status": "FAIL"
+    }
+  },
+  {
+    "metadata": {
+      "event_code": "storage_bucket_uniform_bucket_level_access",
+      "product": {
+        "name": "Prowler",
+        "vendor_name": "Prowler",
+        "version": "4.5.0"
+      },
+      "version": "1.1.0"
+    },
+    "class_uid": 2002,
+    "class_name": "Compliance Finding",
+    "category_uid": 2,
+    "category_name": "Findings",
+    "severity_id": 3,
+    "severity": "Medium",
+    "status_code": "FAIL",
+    "status": "New",
+    "message": "GCS bucket prod-analytics-raw-exports does not have uniform bucket-level access enabled.",
+    "finding_info": {
+      "uid": "prowler-gcp-storage_bucket_uniform_bucket_level_access-prod-analytics-01-us-central1-prod-analytics-raw-exports",
+      "title": "Ensure Cloud Storage buckets have uniform bucket-level access enabled",
+      "desc": "Uniform bucket-level access disables legacy object ACLs and enforces consistent IAM policies.",
+      "types": ["storage", "iam"]
+    },
+    "resources": [
+      {
+        "uid": "projects/prod-analytics-01/buckets/prod-analytics-raw-exports",
+        "name": "prod-analytics-raw-exports",
+        "type": "GcpStorageBucket",
+        "region": "us-central1",
+        "cloud_partition": "gcp"
+      }
+    ],
+    "cloud": {
+      "provider": "GCP",
+      "account": {
+        "uid": "prod-analytics-01"
+      },
+      "region": "us-central1"
+    },
+    "compliance": {
+      "standards": ["SOC2", "ISO27001", "NIST-800-53"],
+      "status": "FAIL"
+    }
+  }
+]

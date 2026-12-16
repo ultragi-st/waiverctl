@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "waiverctl"
+version = "0.1.0"
+description = "Git-native, SoD-verified Exception-as-Code and risk-acceptance gate for SARIF, OSCAL 1.1.2, and SOC 2/ISO 27001."
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.8",
+    "pyyaml>=6.0",
+    "jsonschema>=4.23",
+    "cryptography>=43.0",
+]
+
+[project.scripts]
+waiverctl = "waiverctl.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "hypothesis>=6.120",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/waiverctl"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["waiverctl"]

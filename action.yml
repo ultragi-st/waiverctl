@@ -1,0 +1,209 @@
+name: "waiverctl Governance Gate"
+description: "Git-native, SoD-verified Exception-as-Code gate emitting SARIF 2.1.0, NIST OSCAL 1.1.2 AR+POA&M, and SOC 2 / ISO 27001 / DORA audit artifacts."
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  findings:
+    description: "Space-separated paths to scanner reports (SARIF 2.1.0, Prowler OCSF, or Cloud Custodian JSON)."
+    required: false
+    default: ""
+  exceptions:
+    description: "Path to declarative exceptions YAML/JSON manifest."
+    required: false
+    default: ""
+  policy:
+    description: "Path to governance policy YAML/JSON file."
+    required: false
+    default: ""
+  base-exceptions:
+    description: "Optional baseline exceptions manifest for semantic diff and SoD enforcement."
+    required: false
+    default: ""
+  pr-author:
+    description: "Pull request author identity for Segregation of Duties (SoD) checks."
+    required: false
+    default: ""
+  pr-approvers:
+    description: "Space-separated pull request approver identities."
+    required: false
+    default: ""
+  signatures:
+    description: "Optional path to detached Ed25519 exception signatures JSON."
+    required: false
+    default: ""
+  public-key:
+    description: "Optional fallback Ed25519 public key PEM path."
+    required: false
+    default: ""
+  signing-key:
+    description: "Optional Ed25519 private key PEM path to sign the DSSE evidence envelope."
+    required: false
+    default: ""
+  key-id:
+    description: "Key identifier recorded in DSSE evidence envelope signatures."
+    required: false
+    default: "waiverctl-ci"
+  system-name:
+    description: "System name embedded in OSCAL 1.1.2 metadata."
+    required: false
+    default: "waiverctl-target"
+  out-dir:
+    description: "Directory where SARIF, OSCAL 1.1.2, audit registers, and DSSE envelope are written."
+    required: false
+    default: "waiverctl-artifacts"
+  now:
+    description: "Optional UTC ISO-8601 timestamp override for deterministic evaluation."
+    required: false
+    default: ""
+  demo:
+    description: "Run against bundled examples/ fixtures when set to 'true'."
+    required: false
+    default: "false"
+  fail-on-gate:
+    description: "Fail the workflow step if the waiverctl policy gate does not pass."
+    required: false
+    default: "true"
+  python-version:
+    description: "Python version to install."
+    required: false
+    default: "3.12"
+
+outputs:
+  gate-passed:
+    description: "Whether the waiverctl policy gate passed ('true' or 'false')."
+    value: ${{ steps.eval.outputs.gate-passed }}
+  total-findings:
+    description: "Total normalized findings evaluated."
+    value: ${{ steps.eval.outputs.total-findings }}
+  suppressed-findings:
+    description: "Number of findings validly suppressed by active SoD-verified waivers."
+    value: ${{ steps.eval.outputs.suppressed-findings }}
+  unwaived-findings:
+    description: "Number of remaining unwaived findings."
+    value: ${{ steps.eval.outputs.unwaived-findings }}
+  out-dir:
+    description: "Directory containing compiled governance and compliance artifacts."
+    value: ${{ steps.eval.outputs.out-dir }}
+  audit-markdown:
+    description: "Path to the rendered SOC 2 / ISO 27001 / DORA Markdown audit register."
+    value: ${{ steps.eval.outputs.audit-markdown }}
+  oscal-ar:
+    description: "Path to the NIST OSCAL 1.1.2 Assessment Results JSON."
+    value: ${{ steps.eval.outputs.oscal-ar }}
+  oscal-poam:
+    description: "Path to the NIST OSCAL 1.1.2 POA&M JSON."
+    value: ${{ steps.eval.outputs.oscal-poam }}
+  evidence-envelope:
+    description: "Path to the DSSE SHA-256 evidence manifest envelope JSON."
+    value: ${{ steps.eval.outputs.evidence-envelope }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v5
+
+    - name: Install waiverctl
+      shell: bash
+      run: |
+        uv pip install --system --no-cache "${{ github.action_path }}"
+
+    - name: Run waiverctl gate and compile artifacts
+      id: eval
+      shell: bash
+      env:
+        INPUT_FINDINGS: ${{ inputs.findings }}
+        INPUT_EXCEPTIONS: ${{ inputs.exceptions }}
+        INPUT_POLICY: ${{ inputs.policy }}
+        INPUT_BASE_EXCEPTIONS: ${{ inputs.base-exceptions }}
+        INPUT_PR_AUTHOR: ${{ inputs.pr-author }}
+        INPUT_PR_APPROVERS: ${{ inputs.pr-approvers }}
+        INPUT_SIGNATURES: ${{ inputs.signatures }}
+        INPUT_PUBLIC_KEY: ${{ inputs.public-key }}
+        INPUT_SIGNING_KEY: ${{ inputs.signing-key }}
+        INPUT_KEY_ID: ${{ inputs.key-id }}
+        INPUT_SYSTEM_NAME: ${{ inputs.system-name }}
+        INPUT_OUT_DIR: ${{ inputs.out-dir }}
+        INPUT_NOW: ${{ inputs.now }}
+        INPUT_DEMO: ${{ inputs.demo }}
+        INPUT_FAIL_ON_GATE: ${{ inputs.fail-on-gate }}
+      run: |
+        set -euo pipefail
+        cmd=(waiverctl gate --out-dir "${INPUT_OUT_DIR}" --system-name "${INPUT_SYSTEM_NAME}" --key-id "${INPUT_KEY_ID}" --no-fail)
+
+        if [[ "${INPUT_DEMO}" == "true" ]]; then
+          cmd+=(--demo)
+        fi
+        if [[ -n "${INPUT_FINDINGS}" ]]; then
+          read -r -a finding_list <<< "${INPUT_FINDINGS}"
+          cmd+=(--findings "${finding_list[@]}")
+        fi
+        if [[ -n "${INPUT_EXCEPTIONS}" ]]; then
+          cmd+=(--exceptions "${INPUT_EXCEPTIONS}")
+        fi
+        if [[ -n "${INPUT_POLICY}" ]]; then
+          cmd+=(--policy "${INPUT_POLICY}")
+        fi
+        if [[ -n "${INPUT_BASE_EXCEPTIONS}" ]]; then
+          cmd+=(--base-exceptions "${INPUT_BASE_EXCEPTIONS}")
+        fi
+        if [[ -n "${INPUT_PR_AUTHOR}" ]]; then
+          cmd+=(--pr-author "${INPUT_PR_AUTHOR}")
+        fi
+        if [[ -n "${INPUT_PR_APPROVERS}" ]]; then
+          read -r -a approver_list <<< "${INPUT_PR_APPROVERS}"
+          for approver in "${approver_list[@]}"; do
+            cmd+=(--pr-approver "${approver}")
+          done
+        fi
+        if [[ -n "${INPUT_SIGNATURES}" ]]; then
+          cmd+=(--signatures "${INPUT_SIGNATURES}")
+        fi
+        if [[ -n "${INPUT_PUBLIC_KEY}" ]]; then
+          cmd+=(--public-key "${INPUT_PUBLIC_KEY}")
+        fi
+        if [[ -n "${INPUT_SIGNING_KEY}" ]]; then
+          cmd+=(--signing-key "${INPUT_SIGNING_KEY}")
+        fi
+        if [[ -n "${INPUT_NOW}" ]]; then
+          cmd+=(--now "${INPUT_NOW}")
+        fi
+
+        "${cmd[@]}"
+
+        python - "${INPUT_OUT_DIR}" "${GITHUB_OUTPUT}" <<'PY'
+        import json, pathlib, sys
+        out_dir = pathlib.Path(sys.argv[1])
+        gh_out = pathlib.Path(sys.argv[2])
+        report = json.loads((out_dir / "gate-report.json").read_text(encoding="utf-8"))
+        lines = [
+            f"gate-passed={'true' if report['passed'] else 'false'}",
+            f"total-findings={report['total_findings']}",
+            f"suppressed-findings={report['suppressed_findings']}",
+            f"unwaived-findings={len(report['unwaived_findings'])}",
+            f"out-dir={out_dir}",
+            f"audit-markdown={out_dir / 'audit-register.md'}",
+            f"oscal-ar={out_dir / 'oscal-assessment-results.json'}",
+            f"oscal-poam={out_dir / 'oscal-poam.json'}",
+            f"evidence-envelope={out_dir / 'evidence-envelope.json'}",
+        ]
+        with gh_out.open("a", encoding="utf-8") as fh:
+            fh.write("\n".join(lines) + "\n")
+        PY
+
+        if [[ -n "${GITHUB_STEP_SUMMARY:-}" && -f "${INPUT_OUT_DIR}/audit-register.md" ]]; then
+          cat "${INPUT_OUT_DIR}/audit-register.md" >> "${GITHUB_STEP_SUMMARY}"
+        fi
+
+        gate_passed="$(python -c "import json, pathlib; print(str(json.loads(pathlib.Path('${INPUT_OUT_DIR}/gate-report.json').read_text())['passed']).lower())")"
+        if [[ "${INPUT_FAIL_ON_GATE}" == "true" && "${gate_passed}" != "true" ]]; then
+          echo "::error::waiverctl policy gate failed (see ${INPUT_OUT_DIR}/audit-register.md)"
+          exit 1
+        fi

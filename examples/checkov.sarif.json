@@ -1,0 +1,163 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Checkov",
+          "version": "3.2.280",
+          "informationUri": "https://www.checkov.io/",
+          "rules": [
+            {
+              "id": "CKV_AWS_18",
+              "name": "S3AccessLogs",
+              "shortDescription": {
+                "text": "Ensure the S3 bucket has access logging enabled"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "security-severity": "5.5",
+                "tags": ["aws", "s3", "logging", "terraform"]
+              }
+            },
+            {
+              "id": "CKV_AWS_24",
+              "name": "SecurityGroupRuleDescriptionSSH",
+              "shortDescription": {
+                "text": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 22"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "8.6",
+                "tags": ["aws", "ec2", "networking", "terraform"]
+              }
+            },
+            {
+              "id": "CKV_AWS_145",
+              "name": "S3BucketKMSKey",
+              "shortDescription": {
+                "text": "Ensure that S3 buckets are encrypted with KMS by default"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "7.5",
+                "tags": ["aws", "s3", "encryption", "terraform"]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CKV_AWS_18",
+          "ruleIndex": 0,
+          "level": "warning",
+          "message": {
+            "text": "Ensure the S3 bucket has access logging enabled (aws_s3_bucket.telemetry_archive)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "infra/aws/s3_buckets.tf"
+                },
+                "region": {
+                  "startLine": 12,
+                  "endLine": 28
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "aws_s3_bucket.telemetry_archive",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "ckv-aws-18-telemetry-archive-001"
+          },
+          "properties": {
+            "resource_id": "aws_s3_bucket.telemetry_archive",
+            "severity": "MEDIUM"
+          }
+        },
+        {
+          "ruleId": "CKV_AWS_24",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Ensure no security groups allow ingress from 0.0.0.0:0 to port 22 (aws_security_group.bastion_ingress)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "infra/aws/security_groups.tf"
+                },
+                "region": {
+                  "startLine": 40,
+                  "endLine": 55
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "aws_security_group.bastion_ingress",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "ckv-aws-24-bastion-ingress-002"
+          },
+          "properties": {
+            "resource_id": "aws_security_group.bastion_ingress",
+            "severity": "HIGH"
+          }
+        },
+        {
+          "ruleId": "CKV_AWS_145",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "Ensure that S3 buckets are encrypted with KMS by default (aws_s3_bucket.billing_exports)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "infra/aws/kms_storage.tf"
+                },
+                "region": {
+                  "startLine": 8,
+                  "endLine": 24
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "aws_s3_bucket.billing_exports",
+                  "kind": "resource"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "ckv-aws-145-billing-exports-003"
+          },
+          "properties": {
+            "resource_id": "aws_s3_bucket.billing_exports",
+            "severity": "HIGH"
+          }
+        }
+      ]
+    }
+  ]
+}

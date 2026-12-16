@@ -1,0 +1,71 @@
+exceptions:
+  - id: EXC-2026-001
+    rule_id: CKV_AWS_18
+    tool: checkov
+    file_path: infra/aws/s3_buckets.tf
+    resource_id: aws_s3_bucket.telemetry_archive
+    severity: medium
+    max_matches: 1
+    requester: alice.dev@example.com
+    approver: sec-lead@example.com
+    created_at: "2026-12-10T00:00:00Z"
+    expires_at: "2027-02-15T00:00:00Z"
+    justification: >-
+      Telemetry archive bucket receives centralized CloudTrail and VPC Flow logs;
+      enabling recursive S3 access logging creates a write feedback loop until
+      dedicated log-sink bucket separation completes in Q1 2027.
+    compensating_control: >-
+      S3 Data Events audited via organization-wide CloudTrail trail with KMS
+      encryption and S3 Object Lock in compliance mode.
+    ticket: SEC-4102
+    controls:
+      - SOC2:CC7.2
+      - ISO27001:A.8.15
+      - NIST800-53:AU-2
+
+  - id: EXC-2026-002
+    rule_id: CVE-2024-45337
+    tool: trivy
+    file_path: containers/api-gateway/go.mod
+    severity: high
+    max_matches: 1
+    requester: bob.platform@example.com
+    approver: grc-approver@example.com
+    created_at: "2026-12-10T00:00:00Z"
+    expires_at: "2027-01-05T00:00:00Z"
+    justification: >-
+      Transitive dependency golang.org/x/crypto@v0.28.0 is pinned by the upstream
+      service-mesh SDK; api-gateway never instantiates an SSH server or invokes
+      ServerConfig.PublicKeyCallback.
+    compensating_control: >-
+      Ingress restricted to mTLS HTTPS (:443) via Envoy proxy; SSH ports are
+      blocked at Kubernetes NetworkPolicy and container runtime layers.
+    ticket: SEC-4119
+    controls:
+      - SOC2:CC7.1
+      - ISO27001:A.8.8
+      - NIST800-53:SI-2
+      - DORA:Art.9
+
+  - id: EXC-2026-003
+    rule_id: CKV_AWS_24
+    tool: checkov
+    file_path: infra/aws/security_groups.tf
+    resource_id: aws_security_group.bastion_ingress
+    severity: high
+    max_matches: 1
+    requester: charlie.infra@example.com
+    approver: sec-lead@example.com
+    created_at: "2026-09-01T00:00:00Z"
+    expires_at: "2026-09-25T00:00:00Z"
+    justification: >-
+      Temporary emergency bastion SSH window during legacy VPN migration; must
+      be replaced by AWS SSM Session Manager before expiry.
+    compensating_control: >-
+      Hardware MFA enforced on bastion host with short-lived SSH certificates
+      and GuardDuty anomaly alerting.
+    ticket: SEC-3890
+    controls:
+      - SOC2:CC6.6
+      - ISO27001:A.8.20
+      - NIST800-53:SC-7

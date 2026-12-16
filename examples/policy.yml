@@ -1,0 +1,22 @@
+max_ttl_days:
+  critical: 14
+  high: 30
+  medium: 90
+  low: 180
+  info: 365
+glob_max_ttl_days: 30
+expiring_soon_days: 7
+max_renewals: 2
+require_sod: true
+require_signature: false
+allowed_approvers:
+  - sec-lead@example.com
+  - grc-approver@example.com
+require_compensating_control: true
+require_ticket: true
+forbid_wildcards: true
+default_max_matches: 1
+fail_on_orphans: false
+fail_on_severities:
+  - critical
+  - high
