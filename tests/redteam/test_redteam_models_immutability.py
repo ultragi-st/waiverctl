@@ -199,40 +199,18 @@ def test_frozen_rejects_setattr_and_delattr(
     assert any(err["type"] == "frozen_instance" for err in del_exc.value.errors())
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING: PolicyConfig.max_ttl_days is a mutable dict; frozen=True "
-        "only blocks attribute rebinding, allowing in-place TTL tampering and "
-        "bypassing _validate_ttls."
-    ),
-)
 def test_policy_config_max_ttl_days_deep_immutability() -> None:
     cfg = PolicyConfig()
     with pytest.raises(TypeError):
         cfg.max_ttl_days[Severity.CRITICAL] = -999  # should be MappingProxyType / immutable
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING: FindingIR.metadata is a mutable dict; frozen=True allows "
-        "in-place mutation of finding metadata after construction."
-    ),
-)
 def test_finding_ir_metadata_deep_immutability() -> None:
     finding = FindingIR.model_validate(_finding_payload())
     with pytest.raises(TypeError):
         finding.metadata["tampered"] = True  # should be MappingProxyType / immutable
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING: Pydantic v2 model_copy(update=...) skips all validators on "
-        "_FrozenModel, allowing creation of ExceptionEntry with expires_at < created_at."
-    ),
-)
 def test_model_copy_enforces_invariants() -> None:
     entry = ExceptionEntry.model_validate(_exception_payload())
     with pytest.raises(ValidationError):
@@ -396,14 +374,6 @@ def test_renewal_accepts_one_microsecond_strict_delta() -> None:
     assert r.new_expires_at == T1 + timedelta(microseconds=1)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING: ExceptionEntry does not validate renewal chain continuity "
-        "(previous_expires_at != entry.expires_at or non-monotonic renewals) and "
-        "RenewalEntry does not reject renewed_at > new_expires_at."
-    ),
-)
 def test_exception_renewal_chain_continuity_enforced() -> None:
     disconnected = RenewalEntry(
         renewed_at=T2 + timedelta(days=30),  # renewed AFTER new_expires_at
@@ -431,13 +401,6 @@ def test_exception_renewal_chain_continuity_enforced() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING: GateReport._validate_counts checks suppressed_findings <= total "
-        "and len(unwaived_findings) <= total separately, allowing suppressed + unwaived > total."
-    ),
-)
 def test_gate_report_rejects_impossible_suppressed_plus_unwaived_total() -> None:
     finding = FindingIR.model_validate(_finding_payload())
     with pytest.raises(ValidationError):

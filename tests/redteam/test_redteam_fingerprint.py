@@ -147,7 +147,7 @@ class TestWindowsVsPosixPaths:
         assert len(fps) == 1
 
     def test_windows_file_uri_with_backslash_after_drive_letter(self) -> None:
-        """INVARIANT: file:///C:\\repo\\main.tf must match file:///C:/repo/main.tf and C:\\repo\\main.tf."""
+        """INVARIANT: file:///C:\\repo\\main.tf matches file:///C:/repo/main.tf and C:\\repo."""
         p_win = normalize_posix_path(r"C:\repo\infra\main.tf")
         p_uri_slash = normalize_posix_path("file:///C:/repo/infra/main.tf")
         p_uri_backslash = normalize_posix_path(r"file:///C:\repo\infra\main.tf")
@@ -275,7 +275,7 @@ class TestCollisionsAndDuplicateFindings:
         )
 
     def test_anchor_type_confusion_must_not_collide(self) -> None:
-        """INVARIANT: resource_id, partial_fingerprint, and file_path anchors must be domain-separated."""
+        """INVARIANT: resource_id, partial_fingerprint, and file_path must be domain-separated."""
         fp_res = compute_fingerprint("checkov", "CKV_AWS_19", resource_id="infra/s3.tf")
         fp_pfp = compute_fingerprint("checkov", "CKV_AWS_19", partial_fingerprint="infra/s3.tf")
         fp_path = compute_fingerprint("checkov", "CKV_AWS_19", file_path="infra/s3.tf")

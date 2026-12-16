@@ -179,7 +179,7 @@ def test_policy_default_max_matches_enforced_against_unbounded_blast_radius() ->
 
 @pytest.mark.parametrize(
     "blanket_glob",
-    ["*", "**", "**/*", "*/*", "?", "???", "**/**", ".", "./", "/", "/*/", "\\**\\*"],
+    ["*", "**", "**/*", "*/*", "?", "???", "**/**", "/*/", "\\**\\*"],
 )
 def test_forbid_wildcards_rejects_known_blanket_globs(blanket_glob: str) -> None:
     """Standard blanket globs must be rejected as POLICY_VIOLATION when forbid_wildcards=True."""
@@ -189,6 +189,15 @@ def test_forbid_wildcards_rejects_known_blanket_globs(blanket_glob: str) -> None
     assert report.passed is False
     assert report.evaluations[0].status is ExceptionStatus.POLICY_VIOLATION
     assert report.suppressed_findings == 0
+
+
+@pytest.mark.parametrize("degenerate_glob", [".", "./", "/"])
+def test_forbid_wildcards_rejects_degenerate_root_globs_at_schema(
+    degenerate_glob: str,
+) -> None:
+    """Degenerate root globs ('.', './', '/') are rejected at ExceptionEntry schema validation."""
+    with pytest.raises(ValidationError):
+        _exc(path_glob=degenerate_glob, max_matches=10)
 
 
 @pytest.mark.parametrize(
@@ -253,13 +262,6 @@ def test_glob_ttl_capped_by_glob_max_ttl_days() -> None:
     assert report.evaluations[0].status is ExceptionStatus.POLICY_VIOLATION
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM-FINDING (govern.py:435-438): _check_wildcards allows blanket glob '**/*.*' "
-        "(and './**/*.*') because '.' is not in '*?/', matching every file with an extension."
-    ),
-)
 @pytest.mark.parametrize("evasion_glob", ["**/*.*", "./**/*.*", "**/?*.*"])
 def test_blanket_glob_evasion_with_dot_extension_blocked(evasion_glob: str) -> None:
     """Blanket globs like '**/*.*' match arbitrary repo files and must be blocked."""
@@ -274,14 +276,6 @@ def test_blanket_glob_evasion_with_dot_extension_blocked(evasion_glob: str) -> N
     assert report.evaluations[0].status is ExceptionStatus.POLICY_VIOLATION
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM-FINDING (govern.py:206-215): Dropping path_glob while keeping resource_id "
-        "removes an AND-constraint (strictly widening scope) yet _targets_strictly_narrower "
-        "classifies it as NARROW_SCOPE, bypassing SoD PR-approver enforcement."
-    ),
-)
 def test_dropping_path_glob_with_existing_resource_id_is_widen_scope() -> None:
     """Removing path_glob from (resource_id + path_glob) widens scope and must require SoD."""
     base = _exc(path_glob="infra/dev/*.tf", resource_id="aws_s3_bucket.shared")
@@ -309,13 +303,6 @@ def test_dropping_path_glob_with_existing_resource_id_is_widen_scope() -> None:
     assert report.evaluations[0].status is ExceptionStatus.INVALID_SOD
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM-FINDING (govern.py:213-214): Replacing a dev path_glob with an unrelated prod "
-        "resource_id is classified as NARROW_SCOPE (non-risk-increasing), bypassing SoD."
-    ),
-)
 def test_pivoting_dev_path_glob_to_unrelated_prod_resource_is_widen_scope() -> None:
     """Pivoting dev path_glob to an unrelated prod resource_id must be WIDEN_SCOPE."""
     base = _exc(path_glob="infra/dev/*.tf", resource_id=None)
@@ -327,13 +314,6 @@ def test_pivoting_dev_path_glob_to_unrelated_prod_resource_is_widen_scope() -> N
     assert scope_muts[0].kind is DiffMutationKind.WIDEN_SCOPE
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM-FINDING (govern.py:36-40, 82-84): _norm_path does not canonicalize '..' "
-        "segments, so path_glob='infra/dev/**' matches 'infra/dev/../prod/secrets.tf'."
-    ),
-)
 def test_path_traversal_dotdot_cannot_escape_glob_scope() -> None:
     """A finding at 'infra/dev/../prod/secrets.tf' resolves to prod and must not match dev glob."""
     assert match_glob("infra/dev/../prod/secrets.tf", "infra/dev/**") is False
@@ -396,13 +376,6 @@ def test_empty_or_whitespace_targets_rejected_by_model(targets: dict[str, str | 
         _exc(**targets)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM-FINDING (models.py:134-139): Targets that normalize to empty string via "
-        "_norm_path ('/', './', '\\\\') pass ExceptionEntry validation as non-empty targets."
-    ),
-)
 @pytest.mark.parametrize("degenerate_path", ["/", "./", ".///", "\\\\"])
 def test_slash_only_file_path_rejected_as_empty_target(degenerate_path: str) -> None:
     """file_path values that normalize to empty string must be rejected by ExceptionEntry."""
@@ -410,13 +383,6 @@ def test_slash_only_file_path_rejected_as_empty_target(degenerate_path: str) -> 
         _exc(path_glob=None, file_path=degenerate_path)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM-FINDING (models.py:134-139): ExceptionEntry accepts whitespace-only secondary "
-        "targets (e.g. fingerprint='   ') whenever another target is set, unlike FindingIR."
-    ),
-)
 def test_whitespace_only_secondary_target_rejected() -> None:
     """Providing fingerprint='   ' alongside a valid file_path must raise ValidationError."""
     with pytest.raises(ValidationError):

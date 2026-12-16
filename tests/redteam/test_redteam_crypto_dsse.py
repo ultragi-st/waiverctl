@@ -429,13 +429,6 @@ def test_dsse_signature_list_and_structure_tampering_fail_closed() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "FINDING-1: canonical_exception_payload omits requester, compensating_control, "
-        "ticket, justification, and controls; mutating them preserves a valid Ed25519 signature."
-    ),
-)
 def test_redteam_finding_unbound_requester_in_exception_signature() -> None:
     priv_pem, pub_pem = generate_ed25519_keypair()
     entry = _make_entry(requester="alice@example.com", approver="bob@example.com")
@@ -452,14 +445,6 @@ def test_redteam_finding_unbound_requester_in_exception_signature() -> None:
     assert verify_exception_signature(tampered, sig, pub_pem) is False
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "FINDING-2: verify_evidence_envelope decodes sig base64 outside the per-entry "
-        "try/except; a malformed earlier signature entry aborts verification of a valid "
-        "subsequent signature when key_id=None."
-    ),
-)
 def test_redteam_finding_multisig_malformed_entry_aborts_valid_cosig() -> None:
     priv_pem, pub_pem = generate_ed25519_keypair()
     env = create_evidence_envelope(
@@ -476,13 +461,6 @@ def test_redteam_finding_multisig_malformed_entry_aborts_valid_cosig() -> None:
     assert verify_evidence_envelope(env, pub_pem) is True
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "FINDING-3: verify_evidence_envelope does not enforce expected payloadType "
-        "(e.g. DSSE_PAYLOAD_TYPE); any payloadType signed by the same key is accepted."
-    ),
-)
 def test_redteam_finding_dsse_unpinned_payload_type_accepted() -> None:
     priv_pem, pub_pem = generate_ed25519_keypair()
     foreign_env = create_evidence_envelope(

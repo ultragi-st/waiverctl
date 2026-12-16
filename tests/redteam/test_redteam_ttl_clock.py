@@ -282,14 +282,6 @@ def test_redteam_disconnected_renewal_previous_expires_at_teleports_ttl() -> Non
     assert report.evaluations[0].status is ExceptionStatus.POLICY_VIOLATION
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING [HIGH]: Chained renewals pre-stuffed on day 0 extend CRITICAL waiver "
-        "to 42d (3x max_ttl_days=14) because evaluate_gate only bounds per-hop renewal_delta, "
-        "not cumulative TTL or remaining TTL from eval_now."
-    ),
-)
 def test_redteam_prestuffed_renewal_chain_exceeds_max_ttl_on_day_zero() -> None:
     r1 = RenewalEntry(
         renewed_at=NOW,
@@ -318,13 +310,6 @@ def test_redteam_prestuffed_renewal_chain_exceeds_max_ttl_on_day_zero() -> None:
     assert report.evaluations[0].status is ExceptionStatus.POLICY_VIOLATION
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING [HIGH]: Future-dated created_at (NOW+365d) with 14d initial_ttl is "
-        "immediately ACTIVE at eval_now=NOW, suppressing a CRITICAL finding for 379 days."
-    ),
-)
 def test_redteam_future_created_at_bypasses_max_ttl_from_now() -> None:
     exc = _exc(
         created_at=NOW + timedelta(days=365),

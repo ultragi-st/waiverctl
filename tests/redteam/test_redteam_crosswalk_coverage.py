@@ -87,26 +87,10 @@ class TestCaseSensitivityAndNormalization:
         assert lower != ()
         assert lower == upper
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM FINDING: normalize_tool_name uses .replace(' ', '-') without "
-            "collapsing repeated spaces or tabs, so 'cloud  custodian' and "
-            "'cloud\\tcustodian' fail to resolve to 'cloud-custodian'."
-        ),
-    )
     @pytest.mark.parametrize("raw_tool", ["cloud  custodian", "cloud\tcustodian"])
     def test_tool_internal_whitespace_collapsing(self, raw_tool: str) -> None:
         assert normalize_tool_name(raw_tool) == "cloud-custodian"
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM FINDING: _CFN_LINT_RULE_RE (^[EWI]\\d{4}$) lacks re.ASCII, "
-            "so Arabic-Indic digits 'E\\u0661\\u0662\\u0663\\u0664' falsely map to "
-            "_CONFIG_MANAGEMENT."
-        ),
-    )
     def test_cfn_lint_rejects_non_ascii_unicode_digits(self) -> None:
         assert map_controls("cfn-lint", "E\u0661\u0662\u0663\u0664") == ()
 
@@ -149,15 +133,6 @@ class TestUnknownToolAndRuleFallbacks:
         _assert_canonical_tuple(controls)
         assert controls == tuple(sorted(set(crosswalk._SECRETS_MANAGEMENT)))
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM FINDING: normalize_tool_name matches alias prefixes with raw "
-            "startswith() and no delimiter boundary, allowing unrelated tool names "
-            "to spoof canonical scanners (e.g. 'semgrepper' -> 'semgrep' inherits "
-            "_SECURE_CODING fallback on unknown rules)."
-        ),
-    )
     @pytest.mark.parametrize(
         "spoofed_tool",
         ["semgrepper", "c7not-custodian", "trivybox", "cfnlint2", "checkov\u200b"],
@@ -166,36 +141,13 @@ class TestUnknownToolAndRuleFallbacks:
         canonical = normalize_tool_name(spoofed_tool)
         assert canonical not in set(crosswalk._TOOL_ALIASES.values())
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM FINDING: 'semgrepper' spoofs 'semgrep' via startswith() and "
-            "falsely maps opaque unknown rules to _SECURE_CODING."
-        ),
-    )
     def test_spoofed_semgrep_does_not_inherit_fallback_controls(self) -> None:
         assert map_controls("semgrepper", "OPAQUE-RULE-999") == ()
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM FINDING: _RULE_ONLY_INDEX leaks short generic cfn-lint IDs "
-            "('E1019', 'E3001', 'W2001') across unrelated/unknown scanners."
-        ),
-    )
     @pytest.mark.parametrize("rule_id", ["E1019", "E3001", "W2001"])
     def test_generic_cfn_lint_ids_do_not_leak_to_other_tools(self, rule_id: str) -> None:
         assert map_controls("eslint", rule_id) == ()
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM FINDING: 10/11 _KEYWORD_PATTERNS lack word boundaries (\\b), "
-            "causing false-positive compliance mappings on benign substrings "
-            "(oracle->acl, catalog->log, miami->iam, medieval->eval, "
-            "10.0.0.0->0.0.0.0)."
-        ),
-    )
     @pytest.mark.parametrize(
         "benign_rule_id",
         [
@@ -211,14 +163,6 @@ class TestUnknownToolAndRuleFallbacks:
     ) -> None:
         assert map_controls("custom-linter", benign_rule_id) == ()
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM FINDING: bare/malformed prefixes ('CVE-', 'CVE-invalid', "
-            "'GHSA-', 'CKV_SECRET_') bypass structured format validation via "
-            "startswith() and emit full control bundles."
-        ),
-    )
     @pytest.mark.parametrize(
         "malformed_prefix_rule",
         ["CVE-", "CVE-not-a-year", "GHSA-", "CKV_SECRET_"],

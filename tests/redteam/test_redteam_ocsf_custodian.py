@@ -149,14 +149,6 @@ class TestMissingAndMalformedFields:
         with pytest.raises(IngestError):
             parse_prowler_ocsf("raw-string")
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM-FINDING-1: parse_prowler_ocsf ignores top-level 'message' field "
-            "(used in examples/prowler.ocsf.json), falling back to rule_id when "
-            "status_detail and finding_info are absent."
-        ),
-    )
     def test_prowler_top_level_message_is_used_when_status_detail_missing(self) -> None:
         record = {
             "class_uid": 2002,
@@ -169,14 +161,6 @@ class TestMissingAndMalformedFields:
         findings = parse_prowler_ocsf([record])
         assert findings[0].message == record["message"]
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM-FINDING-2: Two distinct Prowler OCSF FAIL findings missing both "
-            "resources and finding_info.uid collapse to an identical empty-anchor fingerprint "
-            "and load_findings silently drops one finding."
-        ),
-    )
     def test_prowler_missing_resource_and_uid_does_not_silently_drop_findings(
         self, tmp_path: Path
     ) -> None:
@@ -231,14 +215,6 @@ class TestMissingAndMalformedFields:
         with pytest.raises(IngestError, match="Unsupported JSON object"):
             detect_format({"resources": [{"Arn": "arn:aws:s3:::orphan"}]})
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM-FINDING-3: _extract_custodian_resource_id rejects integer 'id'/'Id' "
-            "values via _non_empty_str, leaving resource_id=None and causing load_findings "
-            "to silently drop distinct resources via empty-anchor fingerprint collision."
-        ),
-    )
     def test_custodian_integer_resource_ids_do_not_collide_and_drop(self, tmp_path: Path) -> None:
         payload = {
             "policy": {"name": "gcp-open-firewall", "severity": "high"},
@@ -252,14 +228,6 @@ class TestMissingAndMalformedFields:
         assert len(findings) == 2
         assert {f.resource_id for f in findings} == {"100001", "100002"}
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM-FINDING-4: detect_format checks _is_ocsf_record before Custodian "
-            "policy/resources checks, misclassifying a wrapped Custodian export that "
-            "contains an OCSF-named field (e.g. severity_id) as PROWLER_OCSF."
-        ),
-    )
     def test_custodian_wrapped_export_with_severity_id_not_misdetected_as_ocsf(self) -> None:
         payload = {
             "policy": {"name": "ec2-open-ssh", "severity": "high"},
@@ -298,13 +266,6 @@ class TestUnknownAndAdversarialSeverity:
         findings = parse_prowler_ocsf([record])
         assert findings[0].severity is expected
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM-FINDING-5: Empty string severity='' is not None, so parse_prowler_ocsf "
-            "short-circuits and ignores severity_id=5 (CRITICAL), downgrading to MEDIUM."
-        ),
-    )
     def test_prowler_empty_severity_string_does_not_shadow_severity_id(self) -> None:
         record = {
             "class_uid": 2003,
@@ -317,13 +278,6 @@ class TestUnknownAndAdversarialSeverity:
         findings = parse_prowler_ocsf([record])
         assert findings[0].severity is Severity.CRITICAL
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM-FINDING-6: Stringified OCSF severity_id='5' is parsed as CVSS float 5.0 "
-            "instead of OCSF severity_id 5, silently downgrading CRITICAL to MEDIUM."
-        ),
-    )
     def test_prowler_stringified_severity_id_not_downgraded_via_cvss(self) -> None:
         record = {
             "class_uid": 2003,
@@ -335,13 +289,6 @@ class TestUnknownAndAdversarialSeverity:
         findings = parse_prowler_ocsf([record])
         assert findings[0].severity is Severity.CRITICAL
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM-FINDING-7: 'NaN' parses via float('nan') and falls through "
-            "_severity_from_cvss to Severity.INFO instead of falling back to Severity.MEDIUM."
-        ),
-    )
     def test_nan_severity_string_does_not_downgrade_to_info(self) -> None:
         record = {
             "class_uid": 2003,
@@ -361,13 +308,6 @@ class TestUnknownAndAdversarialSeverity:
         findings = parse_cloud_custodian(payload)
         assert findings[0].severity is Severity.HIGH
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM-FINDING-8: _parse_custodian_group uses truthiness check `if item_sev:` "
-            "so explicit numeric severity=0 (INFO) is ignored and overwritten by policy_severity."
-        ),
-    )
     def test_custodian_falsy_zero_item_severity_is_respected(self) -> None:
         payload = {
             "policy": {"name": "s3-public", "severity": "high"},
@@ -376,14 +316,6 @@ class TestUnknownAndAdversarialSeverity:
         findings = parse_cloud_custodian(payload)
         assert findings[0].severity is Severity.INFO
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "REDTEAM-FINDING-9: parse_cloud_custodian multi-policy wrapper ('policies' list) "
-            "ignores entry['metadata']['severity'] (unlike single-policy wrapper), silently "
-            "downgrading CRITICAL policies to MEDIUM."
-        ),
-    )
     def test_custodian_multi_policy_wrapper_honors_metadata_severity(self) -> None:
         payload = {
             "policies": [

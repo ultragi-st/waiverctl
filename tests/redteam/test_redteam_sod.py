@@ -152,14 +152,6 @@ def test_case_edge_whitespace_and_nfkc_spoofing_blocked(requester: str, approver
     _assert_invalid_sod(_exc(requester=requester, approver=approver), policy)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING (govern.py:_norm_identity): NFKC+strip+casefold does not strip "
-        "Unicode Cf invisible/zero-width/bidi characters; self-approval bypasses SoD when "
-        "allowed_approvers is empty."
-    ),
-)
 @pytest.mark.parametrize(
     "spoofed_approver",
     [
@@ -175,37 +167,16 @@ def test_invisible_unicode_cf_self_approval_bypass(spoofed_approver: str) -> Non
     _assert_invalid_sod(_exc(requester="alice@corp.io", approver=spoofed_approver), policy)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING (govern.py:_norm_identity): leading '@' handle prefix is not "
-        "normalized; 'alice' vs '@alice' bypasses self-approval SoD."
-    ),
-)
 def test_github_at_prefix_handle_self_approval_bypass() -> None:
     policy = PolicyConfig(require_sod=True)
     _assert_invalid_sod(_exc(requester="alice", approver="@alice"), policy)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING (govern.py:_norm_identity): internal whitespace is not stripped or "
-        "rejected; 'alice @corp.io' bypasses self-approval SoD."
-    ),
-)
 def test_internal_whitespace_self_approval_bypass() -> None:
     policy = PolicyConfig(require_sod=True)
     _assert_invalid_sod(_exc(requester="alice@corp.io", approver="alice @corp.io"), policy)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING (govern.py:_norm_identity): cross-script confusables (Cyrillic "
-        "U+0430 vs Latin 'a') are not detected; bypasses self-approval SoD when allowlist is empty."
-    ),
-)
 def test_cyrillic_homoglyph_self_approval_bypass() -> None:
     policy = PolicyConfig(require_sod=True)
     _assert_invalid_sod(_exc(requester="alice@corp.io", approver="\u0430lice@corp.io"), policy)
@@ -257,13 +228,6 @@ def test_risk_increasing_pr_blocks_missing_or_self_pr_approver(
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING (govern.py:542-547): pr_author is only compared to entry.approver, "
-        "NOT renewal.approver; PR author can self-approve a renewal in their own PR."
-    ),
-)
 def test_pr_author_equals_renewal_approver_bypass() -> None:
     policy = PolicyConfig(allowed_approvers=("sec-lead@corp.io", "ciso@corp.io"))
     renewal = RenewalEntry(
@@ -285,13 +249,6 @@ def test_pr_author_equals_renewal_approver_bypass() -> None:
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING (govern.py:542): whitespace-only pr_author ('   ') skips the entire "
-        "PR SoD block, allowing risk-increasing ADD mutations with zero pr_approvers."
-    ),
-)
 def test_whitespace_pr_author_skips_risk_increasing_pr_sod_bypass() -> None:
     policy = PolicyConfig(allowed_approvers=("sec-lead@corp.io",))
     _assert_invalid_sod(
@@ -303,13 +260,6 @@ def test_whitespace_pr_author_skips_risk_increasing_pr_sod_bypass() -> None:
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "REDTEAM FINDING (govern.py:_norm_identity): pr_author='@sec-lead' does not match "
-        "entry.approver='sec-lead', bypassing pr_author == approver SoD."
-    ),
-)
 def test_pr_author_at_prefix_spoofing_bypass() -> None:
     policy = PolicyConfig(allowed_approvers=("sec-lead", "ciso"))
     _assert_invalid_sod(

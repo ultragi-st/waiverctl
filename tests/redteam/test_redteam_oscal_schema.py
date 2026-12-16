@@ -1,10 +1,10 @@
 """Red-team adversarial test suite for waiverctl OSCAL 1.1.2 exporter & schema validator.
 
 Targets:
-1. Invalid UUIDs (regex newline bypass, unvalidated nested UUID fields, _det_uuid delimiter collision)
-2. Missing milestones (schema gaps on deviation-approved risks, empty tasks, missing timing/due-date)
-3. Expired vs active POA&M status (stale/forged active eval past expiry, POAM/risk status mismatch, aliasing)
-4. jsonschema & OSCAL 1.1.2 strictness (RFC 3339 timestamps, additionalProperties, empty arrays, facet URI)
+1. Invalid UUIDs (regex newline bypass, nested UUID fields, _det_uuid delimiter collision)
+2. Missing milestones (deviation-approved risks, empty tasks, missing timing/due-date)
+3. Expired vs active POA&M status (stale active eval past expiry, status mismatch, aliasing)
+4. jsonschema & OSCAL 1.1.2 strictness (RFC 3339, additionalProperties, empty arrays, facet URI)
 """
 
 from __future__ import annotations
@@ -180,10 +180,7 @@ class TestRedTeamInvalidUUIDs:
     ) -> None:
         bundle = _mk_active_bundle()
         mutator(bundle)
-        with pytest.raises(
-            jsonschema.ValidationError,
-            match=".",
-        ):
+        with pytest.raises(jsonschema.ValidationError):
             validate_oscal_bundle(bundle)
 
     def test_det_uuid_delimiter_collision_must_not_duplicate_risk_or_poam_uuids(self) -> None:
@@ -487,7 +484,7 @@ class TestRedTeamJsonSchemaStrictness:
             validate_oscal_bundle(bundle)
 
     def test_empty_findings_must_not_emit_empty_arrays_forbidden_by_oscal_1_1_2(self) -> None:
-        """Official NIST OSCAL 1.1.2 JSON schema enforces minItems: 1 on observations/findings/risks/poam-items."""
+        """Official NIST OSCAL 1.1.2 schema enforces minItems: 1 on results/poam arrays."""
         empty_report = GateReport(
             evaluated_at=NOW,
             passed=True,
@@ -501,7 +498,8 @@ class TestRedTeamJsonSchemaStrictness:
         for key in ("observations", "findings", "risks"):
             if key in result_obj:
                 assert len(result_obj[key]) >= 1, (
-                    f"assessment-results.results[0].{key} emitted empty list [] (violates OSCAL 1.1.2 minItems: 1)"
+                    f"assessment-results.results[0].{key} emitted empty list [] "
+                    "(violates OSCAL 1.1.2 minItems: 1)"
                 )
         for key in ("observations", "risks", "poam-items"):
             if key in poam:
